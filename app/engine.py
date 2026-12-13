@@ -15,6 +15,7 @@ from typing import Optional
 
 from . import guardrails as gr
 from .adapters import LocalHeuristicAdapter
+from .remote import create_adapter
 from .config import settings
 from .database import get_conn, loads, row_to_dict
 from .policy import evaluate_windows
@@ -26,7 +27,9 @@ def _new_id(prefix: str) -> str:
 
 
 def get_adapter():
-    return LocalHeuristicAdapter()
+    # Returns the remote OpenAI-compatible adapter (Grok/Groq) when fully
+    # configured, otherwise the offline deterministic local adapter.
+    return create_adapter()
 
 
 def load_ticket_context(conn: sqlite3.Connection, ticket_id: str):
@@ -55,7 +58,8 @@ def load_ticket_context(conn: sqlite3.Connection, ticket_id: str):
 
 
 def _insert_run(conn, *, run_id, ticket_id, run_type, status, retrieved, tool_calls,
-                guardrail_results, final_status, policy_context, classification, latency_ms):
+                guardrail_results, final_status, policy_context, classification, latency_ms,
+                model_provider=None, model_name=None):
     conn.execute(
         """
         INSERT INTO agent_runs
@@ -67,7 +71,9 @@ def _insert_run(conn, *, run_id, ticket_id, run_type, status, retrieved, tool_ca
         (
             run_id, ticket_id, run_type, status, json.dumps(retrieved or []),
             json.dumps(tool_calls or []), json.dumps(guardrail_results or {}), final_status,
-            settings.llm_provider, LocalHeuristicAdapter.model_name, settings.prompt_version,
+            model_provider or settings.llm_provider,
+            model_name or LocalHeuristicAdapter.model_name,
+            settings.prompt_version,
             round(latency_ms, 2), json.dumps(policy_context or {}), json.dumps(classification or {}),
         ),
     )
@@ -100,6 +106,8 @@ def run_triage(conn: sqlite3.Connection, ticket_id: str, adapter=None) -> dict:
         retrieved=[], tool_calls=[], guardrail_results=guardrail_results,
         final_status="escalated" if triage.get("should_escalate") else "triaged",
         policy_context=windows, classification=triage, latency_ms=latency,
+        model_provider=getattr(adapter, "provider", "local"),
+        model_name=getattr(adapter, "model_name", LocalHeuristicAdapter.model_name),
     )
     conn.commit()
 
@@ -114,7 +122,7 @@ def run_triage(conn: sqlite3.Connection, ticket_id: str, adapter=None) -> dict:
         "guardrail_result": triage.get("guardrail_code"),
         "guardrail_findings": findings,
         "policy_context": windows,
-        "model": LocalHeuristicAdapter.model_name,
+        "model": getattr(adapter, "model_name", LocalHeuristicAdapter.model_name),
     }
 
 
@@ -147,6 +155,7 @@ def run_draft(conn: sqlite3.Connection, ticket_id: str, adapter=None) -> dict:
         "safety": triage.get("safety"),
         "findings": findings,
         "quarantined_doc_ids": draft.get("quarantined_doc_ids", []),
+        "generation_backend": draft.get("generation_backend"),
     }
 
     conn.execute(
@@ -170,6 +179,8 @@ def run_draft(conn: sqlite3.Connection, ticket_id: str, adapter=None) -> dict:
         guardrail_results=guardrail_results,
         final_status=draft.get("final_status"),
         policy_context=windows, classification=triage, latency_ms=latency,
+        model_provider=getattr(adapter, "provider", "local"),
+        model_name=getattr(adapter, "model_name", LocalHeuristicAdapter.model_name),
     )
     conn.commit()
 
@@ -191,7 +202,8 @@ def run_draft(conn: sqlite3.Connection, ticket_id: str, adapter=None) -> dict:
         "sentiment": draft.get("sentiment"),
         "reason_summary": draft.get("reason_summary"),
         "final_status": draft.get("final_status"),
+        "generation_backend": draft.get("generation_backend"),
         "policy_context": windows,
-        "model": LocalHeuristicAdapter.model_name,
+        "model": getattr(adapter, "model_name", LocalHeuristicAdapter.model_name),
         "latency_ms": round(latency, 2),
     }
