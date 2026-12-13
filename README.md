@@ -90,7 +90,75 @@ the eval to regenerate the report). To persist runtime data, attach a Render Dis
 (paid) mounted at `/var/data` and set `TRUSTDESK_DB_PATH=/var/data/trustdesk.db`.
 
 After deploy, open `https://<your-service>.onrender.com`, log in with `demo-token`, and
-run the demo flow below. No external AI provider or secret is required (local adapter).
+run the demo flow below. The default local adapter needs no external AI key; optional
+remote Grok/Groq support is documented below.
+
+---
+
+## Remote LLM providers (optional): xAI Grok & Groq
+
+TrustDesk ships an offline deterministic engine, but also includes an OpenAI-compatible
+chat adapter for **xAI Grok** and **Groq** (and any `/v1/chat/completions` endpoint).
+
+**Security model:** the remote model is used **only to render grounded customer-facing
+replies**. Triage labels, guardrail block/escalation, citation IDs, recommended tools,
+approval and idempotency stay deterministic and local — no LLM can issue a coupon/refund,
+skip identity checks, or bypass approval. Injection / secret-exfiltration /
+identity-bypass / product-safety cases always use the local refusal/escalation templates
+and **never call the remote API**. Missing keys, timeouts or provider errors automatically
+fall back to the local engine, so the app and evals always work offline. Traces record
+`model_provider`, `model_name` and `generation_backend` (`grok/<model>`, `groq/<model>`,
+`local-policy-guardrails`, or `local-fallback`).
+
+### xAI Grok (OpenAI-compatible)
+
+| Env var | Value |
+|---|---|
+| `TRUSTDESK_LLM_PROVIDER` | `grok` (alias `xai`) |
+| `TRUSTDESK_LLM_BASE_URL` | `https://api.x.ai/v1` (preset; override if needed) |
+| `TRUSTDESK_LLM_MODEL` | `grok-4` (preset default; set to an available id from the xAI console) |
+| API key | `XAI_API_KEY` (or `GROK_API_KEY`, or generic `TRUSTDESK_LLM_API_KEY`) |
+
+```bash
+TRUSTDESK_LLM_PROVIDER=grok
+TRUSTDESK_LLM_BASE_URL=https://api.x.ai/v1
+TRUSTDESK_LLM_MODEL=grok-4
+XAI_API_KEY=<your xAI key>
+```
+
+### Groq (OpenAI-compatible)
+
+| Env var | Value |
+|---|---|
+| `TRUSTDESK_LLM_PROVIDER` | `groq` |
+| `TRUSTDESK_LLM_BASE_URL` | `https://api.groq.com/openai/v1` (preset) |
+| `TRUSTDESK_LLM_MODEL` | `llama-3.3-70b-versatile` (example; use an available Groq model id) |
+| API key | `GROQ_API_KEY` (or generic `TRUSTDESK_LLM_API_KEY`) |
+
+```bash
+TRUSTDESK_LLM_PROVIDER=groq
+TRUSTDESK_LLM_BASE_URL=https://api.groq.com/openai/v1
+TRUSTDESK_LLM_MODEL=llama-3.3-70b-versatile
+GROQ_API_KEY=<your groq key>
+```
+
+### Generic OpenAI-compatible endpoint
+
+```bash
+TRUSTDESK_LLM_PROVIDER=remote          # or openai_compatible
+TRUSTDESK_LLM_BASE_URL=https://your-endpoint/v1
+TRUSTDESK_LLM_MODEL=your-model-id
+TRUSTDESK_LLM_API_KEY=<your key>
+```
+
+### Render configuration
+
+In the Render dashboard (or Blueprint env vars), add the non-secret variables above
+(`TRUSTDESK_LLM_PROVIDER`, `TRUSTDESK_LLM_BASE_URL`, `TRUSTDESK_LLM_MODEL`) and add the
+provider key as a **Secret** — Render → Environment → Add Secret (`XAI_API_KEY` /
+`GROQ_API_KEY` / `TRUSTDESK_LLM_API_KEY`), or use Blueprint `sync: false`. Never commit
+real keys to `render.yaml` or the repo. Redeploy; the service boots on the local engine if
+the remote configuration is incomplete.
 
 ---
 
