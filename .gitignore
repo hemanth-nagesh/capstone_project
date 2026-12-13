@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Local database and generated artifacts
+*.db
+*.sqlite3
+eval_report.json
+eval_report.md
+
+# Superseded local reconstruction (official pack adopted into data/)
+.reconstructed_backup/
+
+# Env / OS / editor
+.env
+.DS_Store
+.vscode/
+.idea/

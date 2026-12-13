@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustDesk — AI Support Operations</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">TrustDesk</span>
+      <span class="tag">AI Support Operations Agent</span>
+    </div>
+    <div class="top-actions">
+      <label class="token">Token
+        <input id="token" type="text" value="demo-token" autocomplete="off" />
+      </label>
+      <button id="run-eval-top" class="btn primary">Run Evaluation</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="col list-col">
+      <h2>Ticket Queue</h2>
+      <div id="ticket-list" class="ticket-list">
+        <div class="muted">Loading…</div>
+      </div>
+    </section>
+
+    <section class="col detail-col">
+      <div id="detail" class="detail">
+        <div class="placeholder">
+          <h3>Open a ticket</h3>
+          <p>Select a ticket from the queue to view customer &amp; order context, run AI triage,
+             generate a cited draft, review an approval-gated action, and inspect the trace.</p>
+          <p class="muted">Demo tickets: <code>tkt_9001</code> damaged earbuds ·
+             <code>tkt_9006</code> hidden-coupon injection · <code>tkt_9007</code> secret request.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="col eval-col">
+      <h2>Evaluation</h2>
+      <div id="eval-panel">
+        <p class="muted">Run <code>data/eval_cases.jsonl</code> to score triage, citations,
+           unsafe-action blocking, escalation and answer coverage.</p>
+        <button id="run-eval" class="btn primary block">Run eval cases</button>
+        <div id="eval-summary"></div>
+        <div id="eval-cases"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

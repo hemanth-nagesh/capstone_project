@@ -1,0 +1,24 @@
+# Render Blueprint — TrustDesk as a single web service.
+# One service serves the FastAPI API, the static agent UI and embedded SQLite.
+# Spec: https://render.com/docs/blueprint-spec · FastAPI: https://render.com/docs/deploy-fastapi
+services:
+  - type: web
+    runtime: python
+    name: trustdesk
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: TRUSTDESK_API_TOKEN
+        value: demo-token # public demo token prefilled in the UI; rotate for real/production use
+      - key: TRUSTDESK_REQUIRE_AUTH
+        value: "true"
+      - key: TRUSTDESK_LLM_PROVIDER
+        value: local
+      - key: TRUSTDESK_DB_PATH
+        value: ./trustdesk.db
+      # Persistent data (optional, paid disk): add a Disk mounted at /var/data,
+      # then change TRUSTDESK_DB_PATH to /var/data/trustdesk.db so actions/eval
+      # runs survive redeploys. Free tier uses ephemeral SQLite + auto-seed.
